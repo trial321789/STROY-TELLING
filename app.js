@@ -45,11 +45,11 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 stage.prepend(renderer.domElement);
 
 const outlineMaterial = new THREE.MeshBasicMaterial({
-  color: 0x000000,
+  color: 0x444444,
   side: THREE.BackSide
 });
 
-function addOutline(mesh, scale = 1.05) {
+function addOutline(mesh, scale = 1.02) {
   const outline = new THREE.Mesh(mesh.geometry, outlineMaterial);
   outline.scale.setScalar(scale);
   mesh.add(outline);
@@ -70,7 +70,7 @@ THREE.Object3D.prototype.add = function (...objects) {
 // -------------------------------
 
 const gradientMap = (() => {
-  const data = new Uint8Array([100, 255]);
+  const data = new Uint8Array([180, 255]);
   const tex = new THREE.DataTexture(data, 2, 1, THREE.RedFormat);
   tex.needsUpdate = true;
   tex.minFilter = THREE.NearestFilter;
@@ -87,23 +87,23 @@ function material(color, emissive = 0x000000) {
 
 const mats = {
   grass: material(ENV.colors.ground),
-  tree: material(0x8b5a2b),
-  leaves: material(0x4caf50),
-  leaves2: material(0x81c784),
-  orange: material(0xff9800),
-  cream: material(0xffe0b2),
+  tree: material(0x9c786c),
+  leaves: material(0x9cb380),
+  leaves2: material(0xb5c99a),
+  orange: material(0xe5a279),
+  cream: material(0xfdf5e6),
   white: material(0xffffff),
-  black: material(0x000000),
-  pink: material(0xf48fb1),
-  gold: material(0xffeb3b, 0xfbc02d),
-  yellow: material(0xffee58, 0xfdd835),
-  blue: material(0x42a5f5, 0x1e88e5)
+  black: material(0x333333),
+  pink: material(0xe6a4b4),
+  gold: material(0xf4d03f, 0xe5c12a),
+  yellow: material(0xf9e79f, 0xf7dc6f),
+  blue: material(0x85c1e9, 0x5dade2)
 };
 
 scene.add(new THREE.HemisphereLight(
-  0xffffff,
-  0x8899aa,
-  1.5
+  0xfff8e7,
+  0x9cb380,
+  1.2
 ));
 
 const moonLight = new THREE.DirectionalLight(0xffe2b8, 1.45);
