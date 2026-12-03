@@ -2,6 +2,9 @@ import * as THREE from
 "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
 import { ENV } from "./env.js";
+import { EffectComposer } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js";
 
 // -------------------------------
 // PLAYER SETUP
@@ -43,6 +46,16 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 stage.prepend(renderer.domElement);
 
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(720, 1280),
+  1.8,   // strength
+  0.6,   // radius
+  0.15   // threshold
+);
+composer.addPass(bloomPass);
+
 // -------------------------------
 // MATERIALS AND LIGHTING
 // -------------------------------
@@ -50,11 +63,11 @@ stage.prepend(renderer.domElement);
 function material(color, emissive = 0x000000) {
   return new THREE.MeshStandardMaterial({
     color,
-    emissive,
-    roughness: 1.0,
-    metalness: 0,
-    flatShading: false,
-    envMapIntensity: 0.25
+    emissive: emissive || color,
+    emissiveIntensity: 1.4,
+    toneMapped: false,
+    roughness: 0.6,
+    metalness: 0.2
   });
 }
 
@@ -534,7 +547,7 @@ function renderAt(t) {
   timer.textContent =
     `00:${String(seconds).padStart(2, "0")} / 00:30`;
 
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 // -------------------------------
@@ -546,6 +559,7 @@ function resize() {
 
   // Actual video resolution: 720 x 1280
   renderer.setSize(720, 1280, false);
+  composer.setSize(720, 1280);
 
   // Portrait camera
   camera.aspect = 9 / 16;

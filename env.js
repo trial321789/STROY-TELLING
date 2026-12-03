@@ -5,8 +5,8 @@ export const ENV = {
   fps: 30,
 
   colors: {
-    sky: 0xd6c8b0,
-    ground: 0x9aa878,
+    sky: 0x0a0a14,
+    ground: 0x101018,
   },
 
 
