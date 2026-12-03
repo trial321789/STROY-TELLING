@@ -1,0 +1,1511 @@
+STORY BASE - COMPLETE CODE BACKUP
+======================================================================
+Backup Date: 2026-12-03 17:28:37.507753
+Project: G:\My Drive\OTHERS\GAMES\STORY TELLING\STORY BASE\STORY_BASE
+Total Files: 11
+======================================================================
+
+
+
+======================================================================
+FILE: 1.a.bkup.BAT
+======================================================================
+
+@echo off
+cd /d "G:\My Drive\OTHERS\GAMES\STORY TELLING\STORY BASE\STORY_BASE"
+echo Running update script...
+python 1.b.backup.py
+pause
+
+
+
+
+======================================================================
+FILE: 1.b.backup.py
+======================================================================
+
+
+from pathlib import Path
+from datetime import datetime
+
+# Project folder (same folder where backup.py is placed)
+PROJECT = Path(__file__).parent.resolve()
+
+# Backup output
+OUTPUT = PROJECT / "STORY_BASE_FULL_BACKUP.txt"
+
+# File types to include
+EXTENSIONS = {
+    ".html", ".css", ".js", ".mjs",
+    ".py", ".json", ".md", ".txt",
+    ".xml", ".yaml", ".yml", ".ts",
+    ".tsx", ".jsx", ".sql", ".sh",
+    ".bat", ".env"
+}
+
+# Folders to skip
+EXCLUDE_DIRS = {
+    ".git", "__pycache__", "node_modules",
+    ".venv", "venv", "dist", "build"
+}
+
+def create_backup():
+
+    files = sorted(
+        file for file in PROJECT.rglob("*")
+        if file.is_file()
+        and file != OUTPUT
+        and file.suffix.lower() in EXTENSIONS
+        and not any(part in EXCLUDE_DIRS for part in file.parts)
+    )
+
+    with OUTPUT.open("w", encoding="utf-8") as backup:
+
+        backup.write("STORY BASE - COMPLETE CODE BACKUP\n")
+        backup.write("=" * 70 + "\n")
+        backup.write(f"Backup Date: {datetime.now()}\n")
+        backup.write(f"Project: {PROJECT}\n")
+        backup.write(f"Total Files: {len(files)}\n")
+        backup.write("=" * 70 + "\n\n")
+
+        for file in files:
+
+            relative_path = file.relative_to(PROJECT)
+
+            backup.write("\n\n")
+            backup.write("=" * 70 + "\n")
+            backup.write(f"FILE: {relative_path}\n")
+            backup.write("=" * 70 + "\n\n")
+
+            try:
+                content = file.read_text(
+                    encoding="utf-8",
+                    errors="replace"
+                )
+                backup.write(content)
+
+            except Exception as error:
+                backup.write(f"ERROR READING FILE: {error}")
+
+            backup.write("\n\n")
+
+    print("BACKUP COMPLETED!")
+    print(f"Files backed up: {len(files)}")
+    print(f"Saved to: {OUTPUT}")
+
+
+if __name__ == "__main__":
+    create_backup()
+
+
+
+
+======================================================================
+FILE: 2.a.patch.BAT
+======================================================================
+
+@echo off
+cd /d "G:\My Drive\OTHERS\GAMES\STORY TELLING\STORY BASE\STORY_BASE"
+echo Running update script...
+python 2.b.patch.py
+pause
+
+
+
+
+======================================================================
+FILE: 2.b.patch.py
+======================================================================
+
+from pathlib import Path
+from datetime import datetime
+import json
+import shutil
+
+PROJECT = Path(__file__).resolve().parent
+PATCH_FILE = PROJECT / "patch.txt"
+
+def stop(message):
+    print("\nERROR:", message)
+    input("\nPress Enter to exit...")
+    raise SystemExit(1)
+
+def main():
+    print("=" * 62)
+    print("STORY BASE - FIND & REPLACE PATCH RUNNER")
+    print("=" * 62)
+
+    if not PATCH_FILE.exists():
+        stop(f"Patch file not found: {PATCH_FILE}")
+
+    try:
+        data = json.loads(PATCH_FILE.read_text(encoding="utf-8"))
+    except Exception as exc:
+        stop(f"Could not parse patch TXT: {exc}")
+
+    patch_list = data.get("patches", [])
+    if not patch_list:
+        stop("No patch operations found in the TXT file.")
+
+    # Read each target file once.
+    originals = {}
+    for item in patch_list:
+        filename = item["file"]
+        target = PROJECT / filename
+        if not target.is_file():
+            stop(f"Required file is missing: {target}")
+        if filename not in originals:
+            try:
+                originals[filename] = target.read_text(encoding="utf-8")
+            except Exception as exc:
+                stop(f"Could not read {filename}: {exc}")
+
+    # Validate and prepare every replacement in memory first.
+    updated = dict(originals)
+    for index, item in enumerate(patch_list, start=1):
+        filename = item["file"]
+        find_text = item["find"]
+        replace_text = item["replace"]
+        label = item.get("label", f"Patch {index}")
+
+        count = updated[filename].count(find_text)
+        if count != 1:
+            stop(
+                f"{filename} / {label}: expected exactly one match, found {count}.\n"
+                "No files have been changed. Confirm that your project files match "
+                "the source version used to create this patch."
+            )
+
+        updated[filename] = updated[filename].replace(find_text, replace_text, 1)
+
+    changed = [name for name in updated if updated[name] != originals[name]]
+    if not changed:
+        stop("No changes detected.")
+
+    # Back up originals before modifying anything.
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    backup_dir = PROJECT / f"BACKUP_BEFORE_CLAYMOTION_{stamp}"
+    backup_dir.mkdir()
+
+    for filename in changed:
+        backup_file = backup_dir / filename
+        backup_file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(PROJECT / filename, backup_file)
+
+    print(f"\nValidated {len(patch_list)} replacements.")
+    print(f"Backup created: {backup_dir}")
+    print("\nUpdating files...")
+
+    try:
+        for filename in changed:
+            target = PROJECT / filename
+            temp = target.with_name(target.name + ".patchtmp")
+            temp.write_text(updated[filename], encoding="utf-8", newline="")
+            temp.replace(target)
+            print("UPDATED:", filename)
+    except Exception as exc:
+        print("\nWrite failed:", exc)
+        print("Restoring original files...")
+        for filename in changed:
+            backup_file = backup_dir / filename
+            if backup_file.exists():
+                shutil.copy2(backup_file, PROJECT / filename)
+        stop("Original files restored from backup.")
+
+    print("\nPATCH COMPLETED SUCCESSFULLY")
+    print("Files changed:", ", ".join(changed))
+    print("Backup folder:", backup_dir)
+    print("\nNow refresh the browser using Ctrl + Shift + R and test Play.")
+    input("\nPress Enter to close...")
+
+if __name__ == "__main__":
+    main()
+
+
+
+
+======================================================================
+FILE: app.js
+======================================================================
+
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+
+import { ENV } from "./env.js";
+
+// -------------------------------
+// PLAYER SETUP
+// -------------------------------
+
+const $ = id => document.getElementById(id);
+
+const stage = $("stage");
+const caption = $("caption");
+const shotLabel = $("shot");
+const title = $("title");
+const timer = $("timer");
+const progress = $("progressFill");
+const loading = $("loading");
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(ENV.colors.sky);
+scene.fog = new THREE.Fog(ENV.colors.sky, 18, 42);
+
+const camera = new THREE.PerspectiveCamera(
+  42,
+  9 / 16,
+  0.1,
+  100
+);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: false,
+  powerPreference: "low-power"
+});
+
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+
+stage.prepend(renderer.domElement);
+
+// -------------------------------
+// MATERIALS AND LIGHTING
+// -------------------------------
+
+function material(color, emissive = 0x000000) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    emissive,
+    roughness: 1,
+    flatShading: true
+  });
+}
+
+const mats = {
+  grass: material(ENV.colors.ground),
+  tree: material(0x795139),
+  leaves: material(0x34794e),
+  leaves2: material(0x58a76a),
+  orange: material(0xf28b35),
+  cream: material(0xffdfb5),
+  white: material(0xffffff),
+  black: material(0x20252b),
+  pink: material(0xed9b9b),
+  gold: material(0xffd53d, 0x8c6500),
+  yellow: material(0xffef91, 0xffa900),
+  blue: material(0x70c8ff, 0x1b72b5)
+};
+
+scene.add(new THREE.HemisphereLight(
+  0xc7e6ff,
+  0x40513a,
+  1.8
+));
+
+const moonLight = new THREE.DirectionalLight(0xffe6bb, 2.2);
+moonLight.position.set(-5, 10, 7);
+scene.add(moonLight);
+
+// -------------------------------
+// GEOMETRY HELPERS
+// -------------------------------
+
+function cube(parent, w, h, d, mat, x, y, z) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    mat
+  );
+
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+
+  return mesh;
+}
+
+function sphere(parent, radius, mat, x, y, z, detail = 6) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(radius, detail, detail),
+    mat
+  );
+
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+
+  return mesh;
+}
+
+function group(parent = scene) {
+  const g = new THREE.Group();
+  parent.add(g);
+  return g;
+}
+
+// -------------------------------
+// FOREST ENVIRONMENT
+// -------------------------------
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(100, 100),
+  mats.grass
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.1;
+scene.add(ground);
+
+// Forest trees
+
+function makeTree(x, z, scale = 1) {
+  const tree = group();
+
+  tree.position.set(x, 0, z);
+
+  cube(
+    tree,
+    0.45 * scale,
+    1.8 * scale,
+    0.45 * scale,
+    mats.tree,
+    0,
+    0.9 * scale,
+    0
+  );
+
+  const crown1 = new THREE.Mesh(
+    new THREE.ConeGeometry(1.25 * scale, 2.1 * scale, 5),
+    mats.leaves
+  );
+
+  crown1.position.y = 2.35 * scale;
+  tree.add(crown1);
+
+  const crown2 = new THREE.Mesh(
+    new THREE.ConeGeometry(0.9 * scale, 1.6 * scale, 5),
+    mats.leaves2
+  );
+
+  crown2.position.y = 3.15 * scale;
+  tree.add(crown2);
+
+  return tree;
+}
+
+[
+  [-7,-5,1.2],
+  [-5,-10,1.1],
+  [6,-7,1.3],
+  [8,-12,1.1],
+  [-9,2,0.9],
+  [9,3,1],
+  [-6,7,1.1],
+  [7,8,0.9],
+  [0,-13,1.3]
+].forEach(p => makeTree(...p));
+
+// Small flowers and mushrooms
+
+for (let i = 0; i < 12; i++) {
+  const x = Math.sin(i * 5) * 5;
+  const z = Math.cos(i * 4) * 5;
+
+  cube(
+    scene,
+    0.13,
+    0.25,
+    0.13,
+    mats.leaves2,
+    x,
+    0.1,
+    z
+  );
+
+  sphere(
+    scene,
+    0.13,
+    i % 2 ? mats.pink : mats.yellow,
+    x,
+    0.27,
+    z
+  );
+}
+
+// -------------------------------
+// FOX CHARACTER
+// -------------------------------
+
+function createFox() {
+  const fox = group();
+
+  const body = cube(
+    fox, 0.85, 0.85, 1.05,
+    mats.orange, 0, 0.9, 0
+  );
+
+  const head = group(fox);
+  head.position.set(0, 1.55, -0.35);
+
+  cube(
+    head, 0.78, 0.72, 0.7,
+    mats.orange, 0, 0, 0
+  );
+
+  // Muzzle
+  cube(
+    head, 0.42, 0.27, 0.25,
+    mats.cream, 0, -0.2, -0.43
+  );
+
+  // Nose
+  sphere(
+    head, 0.09, mats.black,
+    0, -0.16, -0.58
+  );
+
+  // Ears
+  for (const x of [-0.27, 0.27]) {
+    const ear = cube(
+      head, 0.23, 0.48, 0.2,
+      mats.orange, x, 0.51, 0
+    );
+
+    ear.rotation.z = x < 0 ? -0.13 : 0.13;
+
+    cube(
+      head, 0.11, 0.28, 0.04,
+      mats.pink, x, 0.52, -0.12
+    );
+  }
+
+  // Eyes
+  const eyes = [];
+
+  for (const x of [-0.2, 0.2]) {
+    sphere(
+      head, 0.095, mats.white,
+      x, 0.1, -0.365
+    );
+
+    const pupil = sphere(
+      head, 0.045, mats.black,
+      x, 0.1, -0.445
+    );
+
+    eyes.push(pupil);
+  }
+
+  // Legs
+  const legs = [];
+
+  for (const x of [-0.27, 0.27]) {
+    for (const z of [-0.32, 0.32]) {
+      const leg = cube(
+        fox, 0.23, 0.48, 0.24,
+        mats.orange, x, 0.32, z
+      );
+
+      legs.push(leg);
+    }
+  }
+
+  // Big bushy tail
+  const tail = group(fox);
+  tail.position.set(0, 0.95, 0.6);
+
+  const tailMesh = cube(
+    tail, 0.45, 0.48, 0.95,
+    mats.orange, 0, 0.05, 0.35
+  );
+
+  cube(
+    tail, 0.4, 0.35, 0.3,
+    mats.cream, 0, 0.05, 0.85
+  );
+
+  fox.userData = {
+    head,
+    legs,
+    tail,
+    eyes
+  };
+
+  fox.position.set(-3, 0, 1);
+
+  return fox;
+}
+
+const fox = createFox();
+
+// -------------------------------
+// FIREFLY CHARACTER
+// -------------------------------
+
+const firefly = group();
+
+sphere(
+  firefly, 0.2, mats.yellow,
+  0, 0, 0
+);
+
+sphere(
+  firefly, 0.055, mats.black,
+  -0.08, 0.06, -0.15
+);
+
+sphere(
+  firefly, 0.055, mats.black,
+  0.08, 0.06, -0.15
+);
+
+const wing1 = cube(
+  firefly, 0.22, 0.08, 0.25,
+  mats.blue, -0.2, 0.12, 0
+);
+
+const wing2 = cube(
+  firefly, 0.22, 0.08, 0.25,
+  mats.blue, 0.2, 0.12, 0
+);
+
+firefly.position.set(3, 1.8, -0.5);
+
+// Point light for firefly glow
+const glow = new THREE.PointLight(0xffe58b, 3, 5);
+firefly.add(glow);
+
+// -------------------------------
+// THE FALLEN STAR
+// -------------------------------
+
+const star = group();
+
+const starShape = new THREE.Shape();
+
+starShape.moveTo(0, 0.65);
+
+for (let i = 1; i < 10; i++) {
+  const angle = Math.PI / 2 + i * Math.PI / 5;
+  const radius = i % 2 === 0 ? 0.65 : 0.29;
+
+  starShape.lineTo(
+    Math.cos(angle) * radius,
+    Math.sin(angle) * radius
+  );
+}
+
+starShape.closePath();
+
+const starGeometry = new THREE.ShapeGeometry(starShape);
+
+const starMesh = new THREE.Mesh(
+  starGeometry,
+  mats.gold
+);
+
+starMesh.position.z = 0;
+star.add(starMesh);
+
+star.position.set(2.2, 0.85, -0.2);
+
+const starGlow = new THREE.PointLight(
+  0xffd34d,
+  2.5,
+  6
+);
+
+star.add(starGlow);
+
+// -------------------------------
+// SMALL PARTICLES
+// -------------------------------
+
+const particles = [];
+
+for (let i = 0; i < 14; i++) {
+  const p = sphere(
+    scene,
+    0.045,
+    mats.yellow,
+    Math.random() * 10 - 5,
+    Math.random() * 3 + 0.5,
+    Math.random() * 10 - 5
+  );
+
+  particles.push(p);
+}
+
+// -------------------------------
+// ANIMATION ENGINE
+// -------------------------------
+
+let elapsed = 0;
+let playing = false;
+let lastTime = 0;
+let animationFrame = null;
+
+const clamp = (v, a, b) =>
+  Math.max(a, Math.min(b, v));
+
+const smooth = (a, b, t) => {
+  const x = clamp((t - a) / (b - a), 0, 1);
+  return x * x * (3 - 2 * x);
+};
+
+function animateCharacters(t) {
+
+  // FOX APPROACHES THE STAR
+  const approach = smooth(5, 11, t);
+
+  fox.position.x = -3 + approach * 3.8;
+  fox.position.z = 1 - approach * 0.9;
+
+  // WALKING MOVEMENT
+  const walking = t > 4 && t < 12;
+
+  fox.userData.legs.forEach((leg, i) => {
+    leg.rotation.x = walking
+      ? Math.sin(t * 10 + i * Math.PI / 2) * 0.55
+      : Math.sin(t * 2) * 0.035;
+  });
+
+  fox.userData.tail.rotation.x =
+    Math.sin(t * 3) * 0.13;
+
+  fox.userData.head.rotation.x =
+    t > 11 && t < 15 ? -0.2 : Math.sin(t * 2) * 0.025;
+
+  // FOX JUMPS TOWARDS THE STAR
+  const jump = smooth(19.8, 21, t) *
+    (1 - smooth(23, 24.5, t));
+
+  fox.position.y = jump * 1.8;
+
+  fox.rotation.z = jump * -0.12;
+
+  // FIREFLY ENTERS
+  const fireflyEntry = smooth(14.5, 17, t);
+
+  firefly.visible = t > 14.5;
+
+  firefly.position.x = 3 - fireflyEntry * 0.8;
+  firefly.position.y =
+    1.8 + Math.sin(t * 5) * 0.22;
+
+  firefly.position.z =
+    -0.5 + Math.sin(t * 2) * 0.2;
+
+  firefly.rotation.z = Math.sin(t * 7) * 0.12;
+
+  wing1.rotation.z = Math.sin(t * 18) * 0.5;
+  wing2.rotation.z = -Math.sin(t * 18) * 0.5;
+
+  // STAR RETURNS TO THE SKY
+  const lift = smooth(21, 29, t);
+
+  star.position.y = 0.85 + lift * 5;
+  star.position.x = 2.2 - lift * 2.2;
+
+  star.rotation.z = lift * Math.PI * 2;
+
+  starGlow.intensity = 2.5 + lift * 2.5;
+
+  // STAR BECOMES A SKY OBJECT
+  if (t > 25) {
+    star.scale.setScalar(1 - lift * 0.2);
+  }
+
+  // FLOATING MAGICAL PARTICLES
+  particles.forEach((p, i) => {
+    p.position.y =
+      1.2 + Math.sin(t * 1.8 + i) * 0.65;
+
+    p.position.x +=
+      Math.sin(t + i) * 0.0008;
+  });
+}
+
+// -------------------------------
+// CAMERA CUT SYSTEM
+// -------------------------------
+
+function updateCamera(t) {
+
+  const shotIndex = Math.min(
+    ENV.shots.length - 1,
+    Math.floor(t / 5)
+  );
+
+  const shot = ENV.shots[shotIndex];
+
+  camera.position.set(...shot.pos);
+  camera.lookAt(...shot.look);
+
+  shotLabel.textContent =
+    `SHOT 0${shotIndex + 1} · ${shot.name}`;
+
+  return shotIndex;
+}
+
+// -------------------------------
+// MAIN FRAME RENDER
+// -------------------------------
+
+function renderAt(t) {
+
+  updateCamera(t);
+  animateCharacters(t);
+
+  const beat =
+    ENV.beats.find(b => t >= b[0] && t < b[1])
+    || ENV.beats[ENV.beats.length - 1];
+
+  caption.textContent = beat[2];
+
+  title.style.opacity = t < 3 ? "1" : "0";
+
+  progress.style.width =
+    `${(t / ENV.duration) * 100}%`;
+
+  const seconds = Math.floor(t);
+
+  timer.textContent =
+    `00:${String(seconds).padStart(2, "0")} / 00:30`;
+
+  renderer.render(scene, camera);
+}
+
+// -------------------------------
+// RESPONSIVE 16:9 VIEW
+// -------------------------------
+
+
+function resize() {
+
+  // Actual video resolution: 720 x 1280
+  renderer.setSize(720, 1280, false);
+
+  // Portrait camera
+  camera.aspect = 9 / 16;
+  camera.updateProjectionMatrix();
+
+  // CSS scales the canvas to fit the preview
+  renderAt(elapsed);
+}
+
+
+const observer = new ResizeObserver(resize);
+observer.observe(stage);
+
+// -------------------------------
+// PLAY / PAUSE / REPLAY
+// -------------------------------
+
+function tick(now) {
+
+  if (!playing) return;
+
+  elapsed += (now - lastTime) / 1000;
+  lastTime = now;
+
+  elapsed = Math.min(elapsed, ENV.duration);
+
+  renderAt(elapsed);
+
+  if (elapsed >= ENV.duration) {
+    pause();
+    return;
+  }
+
+  animationFrame = requestAnimationFrame(tick);
+}
+
+function play() {
+
+  if (elapsed >= ENV.duration) {
+    elapsed = 0;
+  }
+
+  playing = true;
+  lastTime = performance.now();
+
+  $("playBtn").textContent = "Ⅱ Pause";
+
+  animationFrame = requestAnimationFrame(tick);
+}
+
+function pause() {
+
+  playing = false;
+
+  cancelAnimationFrame(animationFrame);
+
+  $("playBtn").textContent = "▶ Play";
+}
+
+$("playBtn").onclick = () => {
+  playing ? pause() : play();
+};
+
+$("replayBtn").onclick = () => {
+
+  pause();
+
+  elapsed = 0;
+  renderAt(0);
+
+  play();
+};
+
+// -------------------------------
+// VIDEO DOWNLOAD
+// -------------------------------
+
+
+let recordedVideoURL = null;
+
+$("downloadBtn").onclick = () => {
+
+  const saveLink = $("saveVideo");
+
+  // If recording is already complete, save it.
+  if (recordedVideoURL) {
+    saveLink.click();
+    return;
+  }
+
+  if (!renderer.domElement.captureStream ||
+      !window.MediaRecorder) {
+    alert("Please use the latest Chrome or Edge.");
+    return;
+  }
+
+  pause();
+  elapsed = 0;
+  renderAt(0);
+
+  const stream = renderer.domElement.captureStream(30);
+
+  const mime = MediaRecorder.isTypeSupported(
+    "video/webm;codecs=vp9"
+  )
+    ? "video/webm;codecs=vp9"
+    : "video/webm";
+
+  const recorder = new MediaRecorder(stream, {
+    mimeType: mime,
+    videoBitsPerSecond: 3500000
+  });
+
+  const chunks = [];
+
+  $("downloadBtn").disabled = true;
+  $("downloadBtn").textContent = "● Recording...";
+
+  saveLink.hidden = true;
+
+  recorder.ondataavailable = event => {
+    if (event.data.size > 0) {
+      chunks.push(event.data);
+    }
+  };
+
+  recorder.onerror = event => {
+    console.error("Recording error:", event.error);
+    alert("Recording failed. Check the browser console.");
+    stream.getTracks().forEach(track => track.stop());
+    $("downloadBtn").disabled = false;
+    $("downloadBtn").textContent = "↓ Download video";
+  };
+
+  recorder.onstop = () => {
+
+    const blob = new Blob(chunks, {
+      type: "video/webm"
+    });
+
+    recordedVideoURL = URL.createObjectURL(blob);
+
+    // Prepare a visible download link.
+    saveLink.href = recordedVideoURL;
+    saveLink.download = "the-little-star-shorts.webm";
+    saveLink.hidden = false;
+
+    $("downloadBtn").disabled = false;
+    $("downloadBtn").textContent = "✓ Recording complete";
+
+    // Stop camera stream after the recording is finalised.
+    stream.getTracks().forEach(track => track.stop());
+
+    console.log("Video ready:", blob.size, "bytes");
+  };
+
+  recorder.start();
+
+  const start = performance.now();
+
+  function recordFrame(now) {
+
+    elapsed = Math.min(
+      ENV.duration,
+      (now - start) / 1000
+    );
+
+    renderAt(elapsed);
+
+    if (elapsed < ENV.duration) {
+      requestAnimationFrame(recordFrame);
+    } else {
+      recorder.stop();
+    }
+  }
+
+  requestAnimationFrame(recordFrame);
+};
+
+
+// -------------------------------
+// INITIALISE
+// -------------------------------
+
+document.querySelector("#cutMarkers").innerHTML =
+  Array.from({ length: 5 }, (_, i) =>
+    `<i class="cut" style="left:${((i + 1) / 6) * 100}%"></i>`
+  ).join("");
+
+resize();
+renderAt(0);
+
+loading.style.display = "none";
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pause();
+});
+
+
+
+
+======================================================================
+FILE: env.js
+======================================================================
+
+
+export const ENV = {
+  title: "THE LITTLE STAR",
+  duration: 30,
+  fps: 30,
+
+  colors: {
+    sky: 0x172b52,
+    ground: 0x315d49
+  },
+
+
+    shots: [
+    {
+        start: 0, end: 5,
+        name: "MAGICAL FOREST",
+        pos: [0, 6, 18],
+        look: [0, 1.5, 0]
+    },
+    {
+        start: 5, end: 10,
+        name: "THE LITTLE FOX",
+        pos: [-1.5, 3, 10],
+        look: [-1.5, 1.3, 0]
+    },
+    {
+        start: 10, end: 15,
+        name: "THE FALLEN STAR",
+        pos: [2, 3, 9],
+        look: [1.5, 1, 0]
+    },
+    {
+        start: 15, end: 20,
+        name: "A NEW FRIEND",
+        pos: [2, 3.5, 10],
+        look: [1.5, 1.5, 0]
+    },
+    {
+        start: 20, end: 25,
+        name: "THE BIG JUMP",
+        pos: [0, 4.5, 11],
+        look: [0, 1.5, -0.5]
+    },
+    {
+        start: 25, end: 30,
+        name: "BACK TO THE SKY",
+        pos: [0, 7, 18],
+        look: [0, 2.5, -2]
+    }
+    ],
+
+
+  beats: [
+    [0, 5, "Deep inside a magical forest, a little fox explored."],
+    [5, 10, "Suddenly, something shiny caught the fox's eyes!"],
+    [10, 15, "A tiny fallen star was lying beneath a tree."],
+    [15, 20, "A little firefly appeared. It wanted to help!"],
+    [20, 25, "Together, they lifted the star towards the sky."],
+    [25, 30, "The star returned home. And the forest glowed again!"]
+  ]
+};
+
+
+
+
+======================================================================
+FILE: index.html
+======================================================================
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Story Base | The Little Star</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <main class="app">
+
+    <header>
+      <div class="brand">
+        <span class="logo">★</span>
+        STORY BASE
+      </div>
+      <span class="version">VOXEL CARTOON · V02</span>
+    </header>
+
+    <section class="player">
+
+      <div id="stage">
+        <div id="title">THE LITTLE STAR</div>
+        <div id="shot">SHOT 01 · MAGICAL FOREST</div>
+        <div id="caption"></div>
+        <div id="loading">Creating magical forest...</div>
+      </div>
+
+
+        <div class="controls">
+        <button id="playBtn">▶ Play</button>
+        <button id="replayBtn">↺ Replay</button>
+
+        <button id="downloadBtn" class="download">
+            ↓ Download video
+        </button>
+
+        <a id="saveVideo" class="download" hidden>
+            ↓ Save recorded video
+        </a>
+
+        <span id="timer">00:00 / 00:30</span>
+        </div>
+
+
+      <div class="progress">
+        <div id="progressFill"></div>
+        <div id="cutMarkers"></div>
+      </div>
+
+      <footer>
+        <span>6 cinematic shots · 30 seconds</span>
+        <span>16:9 HD composition</span>
+      </footer>
+
+    </section>
+
+    <p class="note">
+      STORY 01 — THE LITTLE STAR | Voxel animation experiment
+    </p>
+
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+
+
+
+
+======================================================================
+FILE: patch.txt
+======================================================================
+
+{
+  "patch_name": "STORY BASE - Claymation visual update",
+  "version": 1,
+  "instructions": "This is a JSON-formatted TXT file. Do not edit the find/replace blocks unless you know the exact source code.",
+  "safety": {
+    "all_matches_must_be_exactly_one": true,
+    "validate_all_before_writing": true,
+    "create_backup_before_writing": true,
+    "rollback_if_write_fails": true
+  },
+  "patches": [
+    {
+      "file": "app.js",
+      "label": "Clay-style material",
+      "find": "function material(color, emissive = 0x000000) {\n  return new THREE.MeshStandardMaterial({\n    color,\n    emissive,\n    roughness: 1,\n    flatShading: true\n  });\n}",
+      "replace": "function material(color, emissive = 0x000000) {\n  return new THREE.MeshStandardMaterial({\n    color,\n    emissive,\n    roughness: 0.92,\n    metalness: 0,\n    flatShading: false\n  });\n}"
+    },
+    {
+      "file": "app.js",
+      "label": "Warm clay lighting",
+      "find": "scene.add(new THREE.HemisphereLight(\n  0xc7e6ff,\n  0x40513a,\n  1.8\n));\n\nconst moonLight = new THREE.DirectionalLight(0xffe6bb, 2.2);\nmoonLight.position.set(-5, 10, 7);\nscene.add(moonLight);",
+      "replace": "scene.add(new THREE.HemisphereLight(\n  0xffe8cf,\n  0x52654b,\n  1.65\n));\n\nconst moonLight = new THREE.DirectionalLight(0xffd9a6, 2.0);\nmoonLight.position.set(-5, 10, 7);\nscene.add(moonLight);\n\nconst fillLight = new THREE.DirectionalLight(0xc5e5ff, 0.65);\nfillLight.position.set(5, 4, 5);\nscene.add(fillLight);\n\nconst rimLight = new THREE.DirectionalLight(0xffc77a, 1.1);\nrimLight.position.set(0, 5, -8);\nscene.add(rimLight);"
+    },
+    {
+      "file": "app.js",
+      "label": "Rounded clay-style trees",
+      "find": "function makeTree(x, z, scale = 1) {\n  const tree = group();\n\n  tree.position.set(x, 0, z);\n\n  cube(\n    tree,\n    0.45 * scale,\n    1.8 * scale,\n    0.45 * scale,\n    mats.tree,\n    0,\n    0.9 * scale,\n    0\n  );\n\n  const crown1 = new THREE.Mesh(\n    new THREE.ConeGeometry(1.25 * scale, 2.1 * scale, 5),\n    mats.leaves\n  );\n\n  crown1.position.y = 2.35 * scale;\n  tree.add(crown1);\n\n  const crown2 = new THREE.Mesh(\n    new THREE.ConeGeometry(0.9 * scale, 1.6 * scale, 5),\n    mats.leaves2\n  );\n\n  crown2.position.y = 3.15 * scale;\n  tree.add(crown2);\n\n  return tree;\n}",
+      "replace": "function makeTree(x, z, scale = 1) {\n  const tree = group();\n  tree.position.set(x, 0, z);\n\n  const trunk = new THREE.Mesh(\n    new THREE.CylinderGeometry(\n      0.18 * scale,\n      0.25 * scale,\n      1.6 * scale,\n      12\n    ),\n    mats.tree\n  );\n  trunk.position.y = 0.8 * scale;\n  tree.add(trunk);\n\n  const foliage = [\n    { x: 0, y: 2.0, z: 0, r: 1.0 },\n    { x: -0.48, y: 2.5, z: 0.1, r: 0.72 },\n    { x: 0.48, y: 2.55, z: -0.08, r: 0.78 },\n    { x: 0, y: 3.05, z: 0, r: 0.72 }\n  ];\n\n  foliage.forEach((p, i) => {\n    const leaf = new THREE.Mesh(\n      new THREE.SphereGeometry(p.r * scale, 16, 12),\n      i % 2 === 0 ? mats.leaves : mats.leaves2\n    );\n    leaf.position.set(p.x * scale, p.y * scale, p.z * scale);\n    leaf.scale.y = 1.15;\n    tree.add(leaf);\n  });\n\n  return tree;\n}"
+    },
+    {
+      "file": "app.js",
+      "label": "Replace block fox with rounded clay fox",
+      "find": "// -------------------------------\n// FOX CHARACTER\n// -------------------------------\n\nfunction createFox() {\n  const fox = group();\n\n  const body = cube(\n    fox, 0.85, 0.85, 1.05,\n    mats.orange, 0, 0.9, 0\n  );\n\n  const head = group(fox);\n  head.position.set(0, 1.55, -0.35);\n\n  cube(\n    head, 0.78, 0.72, 0.7,\n    mats.orange, 0, 0, 0\n  );\n\n  // Muzzle\n  cube(\n    head, 0.42, 0.27, 0.25,\n    mats.cream, 0, -0.2, -0.43\n  );\n\n  // Nose\n  sphere(\n    head, 0.09, mats.black,\n    0, -0.16, -0.58\n  );\n\n  // Ears\n  for (const x of [-0.27, 0.27]) {\n    const ear = cube(\n      head, 0.23, 0.48, 0.2,\n      mats.orange, x, 0.51, 0\n    );\n\n    ear.rotation.z = x < 0 ? -0.13 : 0.13;\n\n    cube(\n      head, 0.11, 0.28, 0.04,\n      mats.pink, x, 0.52, -0.12\n    );\n  }\n\n  // Eyes\n  const eyes = [];\n\n  for (const x of [-0.2, 0.2]) {\n    sphere(\n      head, 0.095, mats.white,\n      x, 0.1, -0.365\n    );\n\n    const pupil = sphere(\n      head, 0.045, mats.black,\n      x, 0.1, -0.445\n    );\n\n    eyes.push(pupil);\n  }\n\n  // Legs\n  const legs = [];\n\n  for (const x of [-0.27, 0.27]) {\n    for (const z of [-0.32, 0.32]) {\n      const leg = cube(\n        fox, 0.23, 0.48, 0.24,\n        mats.orange, x, 0.32, z\n      );\n\n      legs.push(leg);\n    }\n  }\n\n  // Big bushy tail\n  const tail = group(fox);\n  tail.position.set(0, 0.95, 0.6);\n\n  const tailMesh = cube(\n    tail, 0.45, 0.48, 0.95,\n    mats.orange, 0, 0.05, 0.35\n  );\n\n  cube(\n    tail, 0.4, 0.35, 0.3,\n    mats.cream, 0, 0.05, 0.85\n  );\n\n  fox.userData = {\n    head,\n    legs,\n    tail,\n    eyes\n  };\n\n  fox.position.set(-3, 0, 1);\n\n  return fox;\n}\n\nconst fox = createFox();",
+      "replace": "// -------------------------------\n// CLAYMATION FOX CHARACTER\n// -------------------------------\n\nfunction createFox() {\n  const fox = group();\n\n  const body = sphere(fox, 0.58, mats.orange, 0, 0.88, 0, 20);\n  body.scale.set(1.0, 0.9, 1.3);\n\n  const belly = sphere(fox, 0.39, mats.cream, 0, 0.83, -0.29, 16);\n  belly.scale.set(0.9, 0.95, 0.35);\n\n  const head = group(fox);\n  head.position.set(0, 1.55, -0.42);\n\n  sphere(head, 0.52, mats.orange, 0, 0, 0, 20);\n\n  const muzzle = sphere(head, 0.29, mats.cream, 0, -0.20, -0.40, 16);\n  muzzle.scale.set(1.15, 0.72, 0.7);\n\n  sphere(head, 0.085, mats.black, 0, -0.12, -0.63, 12);\n\n  for (const x of [-0.32, 0.32]) {\n    const ear = sphere(head, 0.28, mats.orange, x, 0.48, 0.02, 16);\n    ear.scale.set(0.72, 1.45, 0.62);\n    ear.rotation.z = x < 0 ? -0.2 : 0.2;\n\n    const innerEar = sphere(head, 0.16, mats.pink, x, 0.49, -0.105, 12);\n    innerEar.scale.set(0.7, 1.2, 0.3);\n  }\n\n  const eyes = [];\n  for (const x of [-0.20, 0.20]) {\n    sphere(head, 0.13, mats.white, x, 0.09, -0.43, 16);\n    const pupil = sphere(head, 0.065, mats.black, x, 0.08, -0.54, 12);\n    eyes.push(pupil);\n    sphere(head, 0.025, mats.white, x - 0.02, 0.12, -0.59, 8);\n  }\n\n  for (const x of [-0.36, 0.36]) {\n    const cheek = sphere(head, 0.13, mats.pink, x, -0.16, -0.35, 12);\n    cheek.scale.set(1.1, 0.65, 0.35);\n  }\n\n  const legs = [];\n  for (const x of [-0.29, 0.29]) {\n    for (const z of [-0.32, 0.32]) {\n      const leg = new THREE.Mesh(\n        new THREE.CapsuleGeometry(0.13, 0.27, 4, 10),\n        mats.orange\n      );\n      leg.position.set(x, 0.35, z);\n      fox.add(leg);\n      legs.push(leg);\n\n      sphere(fox, 0.14, mats.cream, x, 0.16, z - 0.035, 12);\n    }\n  }\n\n  const tail = group(fox);\n  tail.position.set(0, 0.95, 0.48);\n\n  const tailBody = sphere(tail, 0.42, mats.orange, 0, 0.12, 0.38, 16);\n  tailBody.scale.set(0.85, 0.9, 1.55);\n\n  const tailTip = sphere(tail, 0.28, mats.cream, 0, 0.12, 0.91, 16);\n  tailTip.scale.set(0.85, 0.8, 0.75);\n\n  fox.userData = { head, legs, tail, eyes };\n  fox.position.set(-3, 0, 1);\n  return fox;\n}\n\nconst fox = createFox();"
+    },
+    {
+      "file": "app.js",
+      "label": "Replace block firefly with rounded clay firefly",
+      "find": "// -------------------------------\n// FIREFLY CHARACTER\n// -------------------------------\n\nconst firefly = group();\n\nsphere(\n  firefly, 0.2, mats.yellow,\n  0, 0, 0\n);\n\nsphere(\n  firefly, 0.055, mats.black,\n  -0.08, 0.06, -0.15\n);\n\nsphere(\n  firefly, 0.055, mats.black,\n  0.08, 0.06, -0.15\n);\n\nconst wing1 = cube(\n  firefly, 0.22, 0.08, 0.25,\n  mats.blue, -0.2, 0.12, 0\n);\n\nconst wing2 = cube(\n  firefly, 0.22, 0.08, 0.25,\n  mats.blue, 0.2, 0.12, 0\n);\n\nfirefly.position.set(3, 1.8, -0.5);\n\n// Point light for firefly glow\nconst glow = new THREE.PointLight(0xffe58b, 3, 5);\nfirefly.add(glow);",
+      "replace": "// -------------------------------\n// CLAYMATION FIREFLY\n// -------------------------------\n\nconst firefly = group();\n\nconst flyBody = sphere(firefly, 0.23, mats.yellow, 0, 0, 0, 16);\nflyBody.scale.set(1, 1.05, 0.85);\n\nfor (const x of [-0.09, 0.09]) {\n  sphere(firefly, 0.045, mats.black, x, 0.07, -0.18, 12);\n  sphere(firefly, 0.014, mats.white, x - 0.012, 0.09, -0.215, 8);\n}\n\nconst wing1 = sphere(firefly, 0.19, mats.blue, -0.22, 0.12, 0.03, 16);\nwing1.scale.set(1.2, 0.45, 0.65);\n\nconst wing2 = sphere(firefly, 0.19, mats.blue, 0.22, 0.12, 0.03, 16);\nwing2.scale.set(1.2, 0.45, 0.65);\n\nfirefly.position.set(3, 1.8, -0.5);\n\nconst glow = new THREE.PointLight(0xffe58b, 3, 5);\nfirefly.add(glow);"
+    },
+    {
+      "file": "app.js",
+      "label": "Give fallen star rounded 3D thickness",
+      "find": "const starGeometry = new THREE.ShapeGeometry(starShape);\n\nconst starMesh = new THREE.Mesh(\n  starGeometry,\n  mats.gold\n);\n\nstarMesh.position.z = 0;\nstar.add(starMesh);",
+      "replace": "const starGeometry = new THREE.ExtrudeGeometry(starShape, {\n  depth: 0.22,\n  bevelEnabled: true,\n  bevelSegments: 4,\n  steps: 1,\n  bevelSize: 0.07,\n  bevelThickness: 0.07,\n  curveSegments: 12\n});\n\nconst starMesh = new THREE.Mesh(starGeometry, mats.gold);\nstarMesh.position.z = -0.11;\nstar.add(starMesh);"
+    },
+    
+    {
+      "file": "env.js",
+      "label": "Change forest palette to warm storybook colours",
+      "find": "  colors: {\n    sky: 0x172b52,\n    ground: 0x315d49\n  },",
+      "replace": "  colors: {\n    sky: 0x86c9dc,\n    ground: 0x558c58\n  },"
+    },
+    {
+      "file": "style.css",
+      "label": "Warm page background",
+      "find": "body {\n  margin: 0;\n  padding: 22px;\n  background: #10181e;\n  color: #fff;\n  font-family: \"Segoe UI\", Arial, sans-serif;\n}",
+      "replace": "body {\n  margin: 0;\n  padding: 22px;\n  background: #172b30;\n  color: #fff8e8;\n  font-family: \"Segoe UI\", Arial, sans-serif;\n}"
+    },
+    {
+      "file": "style.css",
+      "label": "Clay player panel",
+      "find": ".player {\n  background: #1b292f;\n  border: 1px solid #354950;\n  border-radius: 15px;\n  padding: 12px;\n}",
+      "replace": ".player {\n  background: #243d3d;\n  border: 1px solid #58766a;\n  border-radius: 18px;\n  padding: 12px;\n  box-shadow: 0 12px 35px #0003;\n}"
+    },
+    {
+      "file": "style.css",
+      "label": "Portrait stage background",
+      "find": "#stage {\n  width: min(100%, 405px, 40.5vh);\n  aspect-ratio: 9 / 16;\n  height: auto;\n  position: relative;\n  overflow: hidden;\n  margin: auto;\n  background: #172b52;\n  border-radius: 9px;\n}",
+      "replace": "#stage {\n  width: min(100%, 405px, 40.5vh);\n  aspect-ratio: 9 / 16;\n  height: auto;\n  position: relative;\n  overflow: hidden;\n  margin: auto;\n  background: #86c9dc;\n  border-radius: 9px;\n}"
+    },
+    {
+      "file": "style.css",
+      "label": "Rounded story captions",
+      "find": "padding: 11px 17px;\nborder-radius: 9px;\nbackground: #101a20df;\nborder: 1px solid #ffffff40;\ntext-align: center;\nfont-size: clamp(12px, 1.5vw, 18px);\nline-height: 1.4;",
+      "replace": "padding: 11px 17px;\nborder-radius: 18px;\nbackground: #273c32ef;\nborder: 2px solid #f4d6a0;\ntext-align: center;\nfont-size: clamp(14px, 1.8vw, 19px);\nline-height: 1.5;"
+    },
+    {
+      "file": "index.html",
+      "label": "Claymation version label",
+      "find": "<span class=\"version\">VOXEL CARTOON · V02</span>",
+      "replace": "<span class=\"version\">CLAYMATION 3D · V03</span>"
+    },
+    {
+      "file": "index.html",
+      "label": "Portrait Shorts footer label",
+      "find": "<span>16:9 HD composition</span>",
+      "replace": "<span>9:16 YouTube Shorts · 720 × 1280</span>"
+    },
+    {
+      "file": "index.html",
+      "label": "Claymation story description",
+      "find": "STORY 01 — THE LITTLE STAR | Voxel animation experiment",
+      "replace": "STORY 01 — THE LITTLE STAR | Claymation 3D experiment"
+    }
+  ]
+}
+
+
+
+======================================================================
+FILE: README.md
+======================================================================
+
+# STORY BASE — Version 1
+
+A lightweight 30-second hybrid voxel + low-poly story prototype.
+
+## Run on Windows
+1. Extract the ZIP and open the folder in VS Code.
+2. Open Terminal > New Terminal.
+3. Run `python -m http.server 5500`.
+4. Open `http://localhost:5500` in Chrome or Edge.
+
+## Controls
+- Play: start/pause.
+- Replay: restart the story.
+- Download video: records the full 30-second animation as a WebM file.
+- Six camera shots, switching every five seconds.
+
+## Change story content
+Edit `env.js` to change the title, duration, camera shots and timed captions. Character actions are currently in `app.js` and must be updated when the story's actions change.
+
+## MP4 conversion (optional)
+The browser download is WebM. Install FFmpeg, then run `python render.py input.webm output.mp4`.
+
+## Performance
+Low-power WebGL renderer, no real-time shadows or post-processing, 1x pixel ratio, 16:9 preview. Recording is manual; do not record while colleagues need the shared PC. Three.js is loaded from jsDelivr, so internet is required.
+
+
+
+
+======================================================================
+FILE: render.py
+======================================================================
+
+# Optional WebM-to-MP4 conversion. Requires FFmpeg installed and available on PATH.
+import shutil,subprocess,sys
+if len(sys.argv)!=3: print('Usage: python render.py input.webm output.mp4');raise SystemExit(2)
+ff=shutil.which('ffmpeg')
+if not ff: print('FFmpeg not found. Install it and add it to PATH.');raise SystemExit(1)
+subprocess.run([ff,'-y','-i',sys.argv[1],'-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',sys.argv[2]],check=True)
+print('Created',sys.argv[2])
+
+
+
+
+======================================================================
+FILE: style.css
+======================================================================
+
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 22px;
+  background: #10181e;
+  color: #fff;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.app {
+  width: min(1100px, 100%);
+  margin: auto;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 45px;
+  margin-bottom: 14px;
+}
+
+.brand {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.logo {
+  display: inline-grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+  background: #ffd15b;
+  color: #263238;
+  margin-right: 8px;
+}
+
+.version {
+  color: #a6b7bf;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.player {
+  background: #1b292f;
+  border: 1px solid #354950;
+  border-radius: 15px;
+  padding: 12px;
+}
+
+
+#stage {
+  width: min(100%, 405px, 40.5vh);
+  aspect-ratio: 9 / 16;
+  height: auto;
+  position: relative;
+  overflow: hidden;
+  margin: auto;
+  background: #172b52;
+  border-radius: 9px;
+}
+
+#stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+
+#title {
+  position: absolute;
+  z-index: 2;
+  top: 7%;
+  width: 100%;
+  text-align: center;
+  font-size: clamp(16px, 3vw, 30px);
+  font-weight: 950;
+  letter-spacing: 3px;
+  color: white;
+  text-shadow: 0 3px 8px #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#shot {
+  position: absolute;
+  z-index: 3;
+  top: 14px;
+  left: 14px;
+  padding: 7px 10px;
+  background: #10202cbb;
+  border-radius: 6px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+
+#caption {
+  position: absolute;
+  z-index: 3;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 85%;
+  padding: 11px 17px;
+  border-radius: 9px;
+  background: #101a20df;
+  border: 1px solid #ffffff40;
+  text-align: center;
+  font-size: clamp(12px, 1.5vw, 18px);
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+#loading {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #172b52;
+  color: white;
+  font-weight: bold;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 12px 2px 9px;
+}
+
+button {
+  padding: 10px 15px;
+  background: #2b4149;
+  border: 1px solid #52666e;
+  border-radius: 8px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(1.2);
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.download {
+  margin-left: auto;
+  background: #287353;
+}
+
+#timer {
+  font-size: 12px;
+  color: #b9c9cd;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress {
+  height: 5px;
+  background: #354950;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+}
+
+#progressFill {
+  width: 0;
+  height: 100%;
+  background: #ffd15b;
+}
+
+.cut {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffffffaa;
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 2px 0;
+  color: #a6b7bf;
+  font-size: 11px;
+}
+
+.note {
+  color: #8fa1a9;
+  font-size: 12px;
+}
+
+@media(max-width: 600px) {
+  body {
+    padding: 8px;
+  }
+
+  .player {
+    padding: 7px;
+  }
+
+  .download {
+    margin-left: 0;
+  }
+}
+
+

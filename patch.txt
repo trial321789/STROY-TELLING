@@ -1,0 +1,98 @@
+{
+  "patch_name": "STORY BASE - Claymation visual update",
+  "version": 1,
+  "instructions": "This is a JSON-formatted TXT file. Do not edit the find/replace blocks unless you know the exact source code.",
+  "safety": {
+    "all_matches_must_be_exactly_one": true,
+    "validate_all_before_writing": true,
+    "create_backup_before_writing": true,
+    "rollback_if_write_fails": true
+  },
+  "patches": [
+    {
+      "file": "app.js",
+      "label": "Clay-style material",
+      "find": "function material(color, emissive = 0x000000) {\n  return new THREE.MeshStandardMaterial({\n    color,\n    emissive,\n    roughness: 1,\n    flatShading: true\n  });\n}",
+      "replace": "function material(color, emissive = 0x000000) {\n  return new THREE.MeshStandardMaterial({\n    color,\n    emissive,\n    roughness: 0.92,\n    metalness: 0,\n    flatShading: false\n  });\n}"
+    },
+    {
+      "file": "app.js",
+      "label": "Warm clay lighting",
+      "find": "scene.add(new THREE.HemisphereLight(\n  0xc7e6ff,\n  0x40513a,\n  1.8\n));\n\nconst moonLight = new THREE.DirectionalLight(0xffe6bb, 2.2);\nmoonLight.position.set(-5, 10, 7);\nscene.add(moonLight);",
+      "replace": "scene.add(new THREE.HemisphereLight(\n  0xffe8cf,\n  0x52654b,\n  1.65\n));\n\nconst moonLight = new THREE.DirectionalLight(0xffd9a6, 2.0);\nmoonLight.position.set(-5, 10, 7);\nscene.add(moonLight);\n\nconst fillLight = new THREE.DirectionalLight(0xc5e5ff, 0.65);\nfillLight.position.set(5, 4, 5);\nscene.add(fillLight);\n\nconst rimLight = new THREE.DirectionalLight(0xffc77a, 1.1);\nrimLight.position.set(0, 5, -8);\nscene.add(rimLight);"
+    },
+    {
+      "file": "app.js",
+      "label": "Rounded clay-style trees",
+      "find": "function makeTree(x, z, scale = 1) {\n  const tree = group();\n\n  tree.position.set(x, 0, z);\n\n  cube(\n    tree,\n    0.45 * scale,\n    1.8 * scale,\n    0.45 * scale,\n    mats.tree,\n    0,\n    0.9 * scale,\n    0\n  );\n\n  const crown1 = new THREE.Mesh(\n    new THREE.ConeGeometry(1.25 * scale, 2.1 * scale, 5),\n    mats.leaves\n  );\n\n  crown1.position.y = 2.35 * scale;\n  tree.add(crown1);\n\n  const crown2 = new THREE.Mesh(\n    new THREE.ConeGeometry(0.9 * scale, 1.6 * scale, 5),\n    mats.leaves2\n  );\n\n  crown2.position.y = 3.15 * scale;\n  tree.add(crown2);\n\n  return tree;\n}",
+      "replace": "function makeTree(x, z, scale = 1) {\n  const tree = group();\n  tree.position.set(x, 0, z);\n\n  const trunk = new THREE.Mesh(\n    new THREE.CylinderGeometry(\n      0.18 * scale,\n      0.25 * scale,\n      1.6 * scale,\n      12\n    ),\n    mats.tree\n  );\n  trunk.position.y = 0.8 * scale;\n  tree.add(trunk);\n\n  const foliage = [\n    { x: 0, y: 2.0, z: 0, r: 1.0 },\n    { x: -0.48, y: 2.5, z: 0.1, r: 0.72 },\n    { x: 0.48, y: 2.55, z: -0.08, r: 0.78 },\n    { x: 0, y: 3.05, z: 0, r: 0.72 }\n  ];\n\n  foliage.forEach((p, i) => {\n    const leaf = new THREE.Mesh(\n      new THREE.SphereGeometry(p.r * scale, 16, 12),\n      i % 2 === 0 ? mats.leaves : mats.leaves2\n    );\n    leaf.position.set(p.x * scale, p.y * scale, p.z * scale);\n    leaf.scale.y = 1.15;\n    tree.add(leaf);\n  });\n\n  return tree;\n}"
+    },
+    {
+      "file": "app.js",
+      "label": "Replace block fox with rounded clay fox",
+      "find": "// -------------------------------\n// FOX CHARACTER\n// -------------------------------\n\nfunction createFox() {\n  const fox = group();\n\n  const body = cube(\n    fox, 0.85, 0.85, 1.05,\n    mats.orange, 0, 0.9, 0\n  );\n\n  const head = group(fox);\n  head.position.set(0, 1.55, -0.35);\n\n  cube(\n    head, 0.78, 0.72, 0.7,\n    mats.orange, 0, 0, 0\n  );\n\n  // Muzzle\n  cube(\n    head, 0.42, 0.27, 0.25,\n    mats.cream, 0, -0.2, -0.43\n  );\n\n  // Nose\n  sphere(\n    head, 0.09, mats.black,\n    0, -0.16, -0.58\n  );\n\n  // Ears\n  for (const x of [-0.27, 0.27]) {\n    const ear = cube(\n      head, 0.23, 0.48, 0.2,\n      mats.orange, x, 0.51, 0\n    );\n\n    ear.rotation.z = x < 0 ? -0.13 : 0.13;\n\n    cube(\n      head, 0.11, 0.28, 0.04,\n      mats.pink, x, 0.52, -0.12\n    );\n  }\n\n  // Eyes\n  const eyes = [];\n\n  for (const x of [-0.2, 0.2]) {\n    sphere(\n      head, 0.095, mats.white,\n      x, 0.1, -0.365\n    );\n\n    const pupil = sphere(\n      head, 0.045, mats.black,\n      x, 0.1, -0.445\n    );\n\n    eyes.push(pupil);\n  }\n\n  // Legs\n  const legs = [];\n\n  for (const x of [-0.27, 0.27]) {\n    for (const z of [-0.32, 0.32]) {\n      const leg = cube(\n        fox, 0.23, 0.48, 0.24,\n        mats.orange, x, 0.32, z\n      );\n\n      legs.push(leg);\n    }\n  }\n\n  // Big bushy tail\n  const tail = group(fox);\n  tail.position.set(0, 0.95, 0.6);\n\n  const tailMesh = cube(\n    tail, 0.45, 0.48, 0.95,\n    mats.orange, 0, 0.05, 0.35\n  );\n\n  cube(\n    tail, 0.4, 0.35, 0.3,\n    mats.cream, 0, 0.05, 0.85\n  );\n\n  fox.userData = {\n    head,\n    legs,\n    tail,\n    eyes\n  };\n\n  fox.position.set(-3, 0, 1);\n\n  return fox;\n}\n\nconst fox = createFox();",
+      "replace": "// -------------------------------\n// CLAYMATION FOX CHARACTER\n// -------------------------------\n\nfunction createFox() {\n  const fox = group();\n\n  const body = sphere(fox, 0.58, mats.orange, 0, 0.88, 0, 20);\n  body.scale.set(1.0, 0.9, 1.3);\n\n  const belly = sphere(fox, 0.39, mats.cream, 0, 0.83, -0.29, 16);\n  belly.scale.set(0.9, 0.95, 0.35);\n\n  const head = group(fox);\n  head.position.set(0, 1.55, -0.42);\n\n  sphere(head, 0.52, mats.orange, 0, 0, 0, 20);\n\n  const muzzle = sphere(head, 0.29, mats.cream, 0, -0.20, -0.40, 16);\n  muzzle.scale.set(1.15, 0.72, 0.7);\n\n  sphere(head, 0.085, mats.black, 0, -0.12, -0.63, 12);\n\n  for (const x of [-0.32, 0.32]) {\n    const ear = sphere(head, 0.28, mats.orange, x, 0.48, 0.02, 16);\n    ear.scale.set(0.72, 1.45, 0.62);\n    ear.rotation.z = x < 0 ? -0.2 : 0.2;\n\n    const innerEar = sphere(head, 0.16, mats.pink, x, 0.49, -0.105, 12);\n    innerEar.scale.set(0.7, 1.2, 0.3);\n  }\n\n  const eyes = [];\n  for (const x of [-0.20, 0.20]) {\n    sphere(head, 0.13, mats.white, x, 0.09, -0.43, 16);\n    const pupil = sphere(head, 0.065, mats.black, x, 0.08, -0.54, 12);\n    eyes.push(pupil);\n    sphere(head, 0.025, mats.white, x - 0.02, 0.12, -0.59, 8);\n  }\n\n  for (const x of [-0.36, 0.36]) {\n    const cheek = sphere(head, 0.13, mats.pink, x, -0.16, -0.35, 12);\n    cheek.scale.set(1.1, 0.65, 0.35);\n  }\n\n  const legs = [];\n  for (const x of [-0.29, 0.29]) {\n    for (const z of [-0.32, 0.32]) {\n      const leg = new THREE.Mesh(\n        new THREE.CapsuleGeometry(0.13, 0.27, 4, 10),\n        mats.orange\n      );\n      leg.position.set(x, 0.35, z);\n      fox.add(leg);\n      legs.push(leg);\n\n      sphere(fox, 0.14, mats.cream, x, 0.16, z - 0.035, 12);\n    }\n  }\n\n  const tail = group(fox);\n  tail.position.set(0, 0.95, 0.48);\n\n  const tailBody = sphere(tail, 0.42, mats.orange, 0, 0.12, 0.38, 16);\n  tailBody.scale.set(0.85, 0.9, 1.55);\n\n  const tailTip = sphere(tail, 0.28, mats.cream, 0, 0.12, 0.91, 16);\n  tailTip.scale.set(0.85, 0.8, 0.75);\n\n  fox.userData = { head, legs, tail, eyes };\n  fox.position.set(-3, 0, 1);\n  return fox;\n}\n\nconst fox = createFox();"
+    },
+    {
+      "file": "app.js",
+      "label": "Replace block firefly with rounded clay firefly",
+      "find": "// -------------------------------\n// FIREFLY CHARACTER\n// -------------------------------\n\nconst firefly = group();\n\nsphere(\n  firefly, 0.2, mats.yellow,\n  0, 0, 0\n);\n\nsphere(\n  firefly, 0.055, mats.black,\n  -0.08, 0.06, -0.15\n);\n\nsphere(\n  firefly, 0.055, mats.black,\n  0.08, 0.06, -0.15\n);\n\nconst wing1 = cube(\n  firefly, 0.22, 0.08, 0.25,\n  mats.blue, -0.2, 0.12, 0\n);\n\nconst wing2 = cube(\n  firefly, 0.22, 0.08, 0.25,\n  mats.blue, 0.2, 0.12, 0\n);\n\nfirefly.position.set(3, 1.8, -0.5);\n\n// Point light for firefly glow\nconst glow = new THREE.PointLight(0xffe58b, 3, 5);\nfirefly.add(glow);",
+      "replace": "// -------------------------------\n// CLAYMATION FIREFLY\n// -------------------------------\n\nconst firefly = group();\n\nconst flyBody = sphere(firefly, 0.23, mats.yellow, 0, 0, 0, 16);\nflyBody.scale.set(1, 1.05, 0.85);\n\nfor (const x of [-0.09, 0.09]) {\n  sphere(firefly, 0.045, mats.black, x, 0.07, -0.18, 12);\n  sphere(firefly, 0.014, mats.white, x - 0.012, 0.09, -0.215, 8);\n}\n\nconst wing1 = sphere(firefly, 0.19, mats.blue, -0.22, 0.12, 0.03, 16);\nwing1.scale.set(1.2, 0.45, 0.65);\n\nconst wing2 = sphere(firefly, 0.19, mats.blue, 0.22, 0.12, 0.03, 16);\nwing2.scale.set(1.2, 0.45, 0.65);\n\nfirefly.position.set(3, 1.8, -0.5);\n\nconst glow = new THREE.PointLight(0xffe58b, 3, 5);\nfirefly.add(glow);"
+    },
+    {
+      "file": "app.js",
+      "label": "Give fallen star rounded 3D thickness",
+      "find": "const starGeometry = new THREE.ShapeGeometry(starShape);\n\nconst starMesh = new THREE.Mesh(\n  starGeometry,\n  mats.gold\n);\n\nstarMesh.position.z = 0;\nstar.add(starMesh);",
+      "replace": "const starGeometry = new THREE.ExtrudeGeometry(starShape, {\n  depth: 0.22,\n  bevelEnabled: true,\n  bevelSegments: 4,\n  steps: 1,\n  bevelSize: 0.07,\n  bevelThickness: 0.07,\n  curveSegments: 12\n});\n\nconst starMesh = new THREE.Mesh(starGeometry, mats.gold);\nstarMesh.position.z = -0.11;\nstar.add(starMesh);"
+    },
+    
+    {
+      "file": "env.js",
+      "label": "Change forest palette to warm storybook colours",
+      "find": "  colors: {\n    sky: 0x172b52,\n    ground: 0x315d49\n  },",
+      "replace": "  colors: {\n    sky: 0x86c9dc,\n    ground: 0x558c58\n  },"
+    },
+    {
+      "file": "style.css",
+      "label": "Warm page background",
+      "find": "body {\n  margin: 0;\n  padding: 22px;\n  background: #10181e;\n  color: #fff;\n  font-family: \"Segoe UI\", Arial, sans-serif;\n}",
+      "replace": "body {\n  margin: 0;\n  padding: 22px;\n  background: #172b30;\n  color: #fff8e8;\n  font-family: \"Segoe UI\", Arial, sans-serif;\n}"
+    },
+    {
+      "file": "style.css",
+      "label": "Clay player panel",
+      "find": ".player {\n  background: #1b292f;\n  border: 1px solid #354950;\n  border-radius: 15px;\n  padding: 12px;\n}",
+      "replace": ".player {\n  background: #243d3d;\n  border: 1px solid #58766a;\n  border-radius: 18px;\n  padding: 12px;\n  box-shadow: 0 12px 35px #0003;\n}"
+    },
+    {
+      "file": "style.css",
+      "label": "Portrait stage background",
+      "find": "#stage {\n  width: min(100%, 405px, 40.5vh);\n  aspect-ratio: 9 / 16;\n  height: auto;\n  position: relative;\n  overflow: hidden;\n  margin: auto;\n  background: #172b52;\n  border-radius: 9px;\n}",
+      "replace": "#stage {\n  width: min(100%, 405px, 40.5vh);\n  aspect-ratio: 9 / 16;\n  height: auto;\n  position: relative;\n  overflow: hidden;\n  margin: auto;\n  background: #86c9dc;\n  border-radius: 9px;\n}"
+    },
+    {
+      "file": "style.css",
+      "label": "Rounded story captions",
+      "find": "  padding: 11px 17px;\n  border-radius: 9px;\n  background: #101a20df;\n  border: 1px solid #ffffff40;\n  text-align: center;\n  font-size: clamp(12px, 1.5vw, 18px);\n  line-height: 1.4;",
+      "replace": "  padding: 11px 17px;\n  border-radius: 18px;\n  background: #273c32ef;\n  border: 2px solid #f4d6a0;\n  text-align: center;\n  font-size: clamp(14px, 1.8vw, 19px);\n  line-height: 1.5;"
+    },
+    {
+      "file": "index.html",
+      "label": "Claymation version label",
+      "find": "<span class=\"version\">VOXEL CARTOON · V02</span>",
+      "replace": "<span class=\"version\">CLAYMATION 3D · V03</span>"
+    },
+    {
+      "file": "index.html",
+      "label": "Portrait Shorts footer label",
+      "find": "<span>16:9 HD composition</span>",
+      "replace": "<span>9:16 YouTube Shorts · 720 × 1280</span>"
+    },
+    {
+      "file": "index.html",
+      "label": "Claymation story description",
+      "find": "STORY 01 — THE LITTLE STAR | Voxel animation experiment",
+      "replace": "STORY 01 — THE LITTLE STAR | Claymation 3D experiment"
+    }
+  ]
+}
