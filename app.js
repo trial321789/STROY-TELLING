@@ -44,6 +44,25 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 stage.prepend(renderer.domElement);
 
+const outlineMaterial = new THREE.MeshBasicMaterial({
+  color: 0x000000,
+  side: THREE.BackSide
+});
+
+function addOutline(mesh, scale = 1.05) {
+  const outline = new THREE.Mesh(mesh.geometry, outlineMaterial);
+  outline.scale.setScalar(scale);
+  mesh.add(outline);
+}
+
+const originalAdd = THREE.Object3D.prototype.add;
+THREE.Object3D.prototype.add = function (...objects) {
+  objects.forEach(o => {
+    if (o.isMesh && o.material !== outlineMaterial) addOutline(o);
+  });
+  return originalAdd.apply(this, objects);
+};
+
 
 
 // -------------------------------
@@ -68,23 +87,23 @@ function material(color, emissive = 0x000000) {
 
 const mats = {
   grass: material(ENV.colors.ground),
-  tree: material(0x8b5cf6),
-  leaves: material(0x22d3ee),
-  leaves2: material(0x34d399),
-  orange: material(0xfb7185),
-  cream: material(0xfef3c7),
+  tree: material(0x8b5a2b),
+  leaves: material(0x4caf50),
+  leaves2: material(0x81c784),
+  orange: material(0xff9800),
+  cream: material(0xffe0b2),
   white: material(0xffffff),
-  black: material(0x1e1b4b),
-  pink: material(0xf472b6),
-  gold: material(0xfbbf24, 0xf59e0b),
-  yellow: material(0xfde047, 0xfacc15),
-  blue: material(0x38bdf8, 0x0284c7)
+  black: material(0x000000),
+  pink: material(0xf48fb1),
+  gold: material(0xffeb3b, 0xfbc02d),
+  yellow: material(0xffee58, 0xfdd835),
+  blue: material(0x42a5f5, 0x1e88e5)
 };
 
 scene.add(new THREE.HemisphereLight(
   0xffffff,
-  0x555577,
-  1.8
+  0x8899aa,
+  1.5
 ));
 
 const moonLight = new THREE.DirectionalLight(0xffe2b8, 1.45);
