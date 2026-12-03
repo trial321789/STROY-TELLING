@@ -37,45 +37,23 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 stage.prepend(renderer.domElement);
-
-const outlineMaterial = new THREE.MeshBasicMaterial({
-  color: 0x1a1a1a,
-  side: THREE.BackSide
-});
-
-function addOutline(mesh, scale = 1.04) {
-  const outline = new THREE.Mesh(mesh.geometry, outlineMaterial);
-  outline.scale.setScalar(scale);
-  mesh.add(outline);
-}
-
-const originalAdd = THREE.Object3D.prototype.add;
-THREE.Object3D.prototype.add = function (...objects) {
-  objects.forEach(o => {
-    if (o.isMesh && o.material !== outlineMaterial) addOutline(o);
-  });
-  return originalAdd.apply(this, objects);
-};
 
 // -------------------------------
 // MATERIALS AND LIGHTING
 // -------------------------------
 
-const gradientMap = (() => {
-  const data = new Uint8Array([60, 255]);
-  const tex = new THREE.DataTexture(data, 2, 1, THREE.RedFormat);
-  tex.needsUpdate = true;
-  return tex;
-})();
-
 function material(color, emissive = 0x000000) {
-  return new THREE.MeshToonMaterial({
+  return new THREE.MeshStandardMaterial({
     color,
     emissive,
-    gradientMap
+    roughness: 0.55,
+    metalness: 0.08,
+    envMapIntensity: 0.9
   });
 }
 
@@ -95,13 +73,22 @@ const mats = {
 };
 
 scene.add(new THREE.HemisphereLight(
-  0xdceeff,
-  0x52634f,
-  1.9
+  0xcfe6ff,
+  0x4a5a44,
+  0.55
 ));
 
-const moonLight = new THREE.DirectionalLight(0xffedcf, 2.35);
+const moonLight = new THREE.DirectionalLight(0xfff0d8, 2.1);
 moonLight.position.set(-6, 9, 7);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(1024, 1024);
+moonLight.shadow.camera.near = 1;
+moonLight.shadow.camera.far = 40;
+moonLight.shadow.camera.left = -12;
+moonLight.shadow.camera.right = 12;
+moonLight.shadow.camera.top = 12;
+moonLight.shadow.camera.bottom = -12;
+moonLight.shadow.bias = -0.0005;
 scene.add(moonLight);
 
 const fillLight = new THREE.DirectionalLight(0xb9dcff, 0.85);
@@ -161,6 +148,7 @@ const ground = new THREE.Mesh(
 
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.1;
+ground.receiveShadow = true;
 scene.add(ground);
 
 // Forest trees
@@ -212,6 +200,7 @@ function makeTree(x, z, scale = 1) {
   [7,8,0.9],
   [0,-13,1.3]
 ].forEach(p => makeTree(...p));
+scene.traverse(o => { if (o.isMesh && o.geometry.type === 'SphereGeometry') o.castShadow = true; });
 
 // Small flowers and mushrooms
 
@@ -315,6 +304,7 @@ function createFox() {
 }
 
 const fox = createFox();
+fox.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
 // -------------------------------
 // CLAYMATION FIREFLY
