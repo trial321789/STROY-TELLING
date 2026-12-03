@@ -20,7 +20,7 @@ const loading = $("loading");
 const scene = new THREE.Scene();
 
 scene.background = new THREE.Color(ENV.colors.sky);
-scene.fog = new THREE.Fog(ENV.colors.sky, 18, 42);
+scene.fog = new THREE.Fog(ENV.colors.sky, 22, 55);
 
 const camera = new THREE.PerspectiveCamera(
   42,
@@ -45,14 +45,18 @@ stage.prepend(renderer.domElement);
 // MATERIALS AND LIGHTING
 // -------------------------------
 
+const gradientMap = (() => {
+  const data = new Uint8Array([80, 160, 255]);
+  const tex = new THREE.DataTexture(data, 3, 1, THREE.RedFormat);
+  tex.needsUpdate = true;
+  return tex;
+})();
+
 function material(color, emissive = 0x000000) {
-  return new THREE.MeshPhysicalMaterial({
+  return new THREE.MeshToonMaterial({
     color,
     emissive,
-    roughness: 0.42,
-    metalness: 0,
-    clearcoat: 0.38,
-    clearcoatRoughness: 0.24
+    gradientMap
   });
 }
 
