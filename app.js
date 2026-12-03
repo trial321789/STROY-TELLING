@@ -41,13 +41,32 @@ renderer.toneMappingExposure = 1.2;
 
 stage.prepend(renderer.domElement);
 
+const outlineMaterial = new THREE.MeshBasicMaterial({
+  color: 0x1a1a1a,
+  side: THREE.BackSide
+});
+
+function addOutline(mesh, scale = 1.04) {
+  const outline = new THREE.Mesh(mesh.geometry, outlineMaterial);
+  outline.scale.setScalar(scale);
+  mesh.add(outline);
+}
+
+const originalAdd = THREE.Object3D.prototype.add;
+THREE.Object3D.prototype.add = function (...objects) {
+  objects.forEach(o => {
+    if (o.isMesh && o.material !== outlineMaterial) addOutline(o);
+  });
+  return originalAdd.apply(this, objects);
+};
+
 // -------------------------------
 // MATERIALS AND LIGHTING
 // -------------------------------
 
 const gradientMap = (() => {
-  const data = new Uint8Array([80, 160, 255]);
-  const tex = new THREE.DataTexture(data, 3, 1, THREE.RedFormat);
+  const data = new Uint8Array([60, 255]);
+  const tex = new THREE.DataTexture(data, 2, 1, THREE.RedFormat);
   tex.needsUpdate = true;
   return tex;
 })();
