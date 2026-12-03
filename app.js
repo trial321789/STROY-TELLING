@@ -37,9 +37,9 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setPixelRatio(1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.BasicShadowMap;
 
 stage.prepend(renderer.domElement);
 
@@ -51,9 +51,10 @@ function material(color, emissive = 0x000000) {
   return new THREE.MeshStandardMaterial({
     color,
     emissive,
-    roughness: 0.48,
-    metalness: 0.04,
-    envMapIntensity: 1.1
+    roughness: 0.95,
+    metalness: 0,
+    flatShading: true,
+    envMapIntensity: 0.4
   });
 }
 
@@ -73,12 +74,12 @@ const mats = {
 };
 
 scene.add(new THREE.HemisphereLight(
-  0xffe6c4,
-  0x4a5a44,
-  0.85
+  0xffffff,
+  0xbfc8d0,
+  1.3
 ));
 
-const moonLight = new THREE.DirectionalLight(0xffd9a6, 2.0);
+const moonLight = new THREE.DirectionalLight(0xfff5e6, 1.6);
 moonLight.position.set(-6, 9, 7);
 moonLight.castShadow = true;
 moonLight.shadow.mapSize.set(1024, 1024);
@@ -95,7 +96,7 @@ const fillLight = new THREE.DirectionalLight(0xb9dcff, 0.85);
 fillLight.position.set(5, 4, 6);
 scene.add(fillLight);
 
-const rimLight = new THREE.DirectionalLight(0xffb066, 1.85);
+const rimLight = new THREE.DirectionalLight(0xd9e8ff, 0.9);
 rimLight.position.set(0, 6, -8);
 scene.add(rimLight);
 
