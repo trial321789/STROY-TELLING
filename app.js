@@ -49,10 +49,10 @@ function material(color, emissive = 0x000000) {
   return new THREE.MeshPhysicalMaterial({
     color,
     emissive,
-    roughness: 0.62,
+    roughness: 0.42,
     metalness: 0,
-    clearcoat: 0.22,
-    clearcoatRoughness: 0.38
+    clearcoat: 0.38,
+    clearcoatRoughness: 0.24
   });
 }
 
