@@ -50,10 +50,19 @@ stage.prepend(renderer.domElement);
 // MATERIALS AND LIGHTING
 // -------------------------------
 
+const gradientMap = (() => {
+  const data = new Uint8Array([100, 255]);
+  const tex = new THREE.DataTexture(data, 2, 1, THREE.RedFormat);
+  tex.needsUpdate = true;
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
+  return tex;
+})();
+
 function material(color, emissive = 0x000000) {
-  return new THREE.MeshBasicMaterial({
+  return new THREE.MeshToonMaterial({
     color: color,
-    toneMapped: false
+    gradientMap: gradientMap
   });
 }
 
@@ -73,9 +82,9 @@ const mats = {
 };
 
 scene.add(new THREE.HemisphereLight(
-  0xfff0dc,
-  0x9a8c78,
-  1.55
+  0xffffff,
+  0x555577,
+  1.8
 ));
 
 const moonLight = new THREE.DirectionalLight(0xffe2b8, 1.45);
