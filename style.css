@@ -48,11 +48,11 @@ header {
 }
 
 .player {
-  background: #243d3d;
-  border: 1px solid #58766a;
-  border-radius: 18px;
+  background: linear-gradient(145deg, #243746, #172733);
+  border: 1px solid #668096;
+  border-radius: 20px;
   padding: 12px;
-  box-shadow: 0 12px 35px #0003;
+  box-shadow: 0 16px 42px #0005;
 }
 
 
@@ -112,10 +112,11 @@ header {
   transform: translateX(-50%);
   width: max-content;
   max-width: 85%;
-  padding: 11px 17px;
-  border-radius: 18px;
-  background: #273c32ef;
-  border: 2px solid #f4d6a0;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: #102234e8;
+  border: 1px solid #d9eaff99;
+  box-shadow: 0 5px 18px #0005;
   text-align: center;
   font-size: clamp(14px, 1.8vw, 19px);
   line-height: 1.5;

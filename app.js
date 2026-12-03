@@ -46,12 +46,13 @@ stage.prepend(renderer.domElement);
 // -------------------------------
 
 function material(color, emissive = 0x000000) {
-  return new THREE.MeshStandardMaterial({
+  return new THREE.MeshPhysicalMaterial({
     color,
     emissive,
-    roughness: 0.92,
+    roughness: 0.62,
     metalness: 0,
-    flatShading: false
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.38
   });
 }
 
@@ -71,22 +72,26 @@ const mats = {
 };
 
 scene.add(new THREE.HemisphereLight(
-  0xffe8cf,
-  0x52654b,
-  1.65
+  0xdceeff,
+  0x52634f,
+  1.9
 ));
 
-const moonLight = new THREE.DirectionalLight(0xffd9a6, 2.0);
-moonLight.position.set(-5, 10, 7);
+const moonLight = new THREE.DirectionalLight(0xffedcf, 2.35);
+moonLight.position.set(-6, 9, 7);
 scene.add(moonLight);
 
-const fillLight = new THREE.DirectionalLight(0xc5e5ff, 0.65);
-fillLight.position.set(5, 4, 5);
+const fillLight = new THREE.DirectionalLight(0xb9dcff, 0.85);
+fillLight.position.set(5, 4, 6);
 scene.add(fillLight);
 
-const rimLight = new THREE.DirectionalLight(0xffc77a, 1.1);
-rimLight.position.set(0, 5, -8);
+const rimLight = new THREE.DirectionalLight(0xffc985, 1.35);
+rimLight.position.set(0, 6, -8);
 scene.add(rimLight);
+
+const softLight = new THREE.PointLight(0xffdca8, 0.55, 18);
+softLight.position.set(0, 5, 3);
+scene.add(softLight);
 
 // -------------------------------
 // GEOMETRY HELPERS
@@ -154,10 +159,10 @@ function makeTree(x, z, scale = 1) {
   tree.add(trunk);
 
   const foliage = [
-    { x: 0, y: 2.0, z: 0, r: 1.0 },
-    { x: -0.48, y: 2.5, z: 0.1, r: 0.72 },
-    { x: 0.48, y: 2.55, z: -0.08, r: 0.78 },
-    { x: 0, y: 3.05, z: 0, r: 0.72 }
+    { x: 0, y: 2.0, z: 0, r: 1.08 },
+    { x: -0.52, y: 2.48, z: 0.12, r: 0.76 },
+    { x: 0.52, y: 2.55, z: -0.08, r: 0.82 },
+    { x: 0, y: 3.08, z: 0, r: 0.78 }
   ];
 
   foliage.forEach((p, i) => {
@@ -226,12 +231,12 @@ function createFox() {
   belly.scale.set(0.9, 0.95, 0.35);
 
   const head = group(fox);
-  head.position.set(0, 1.55, -0.42);
+  head.position.set(0, 1.62, -0.42);
 
-  sphere(head, 0.52, mats.orange, 0, 0, 0, 20);
+  sphere(head, 0.58, mats.orange, 0, 0, 0, 24);
 
-  const muzzle = sphere(head, 0.29, mats.cream, 0, -0.20, -0.40, 16);
-  muzzle.scale.set(1.15, 0.72, 0.7);
+  const muzzle = sphere(head, 0.31, mats.cream, 0, -0.22, -0.43, 20);
+  muzzle.scale.set(1.18, 0.76, 0.76);
 
   sphere(head, 0.085, mats.black, 0, -0.12, -0.63, 12);
 
@@ -246,10 +251,10 @@ function createFox() {
 
   const eyes = [];
   for (const x of [-0.20, 0.20]) {
-    sphere(head, 0.13, mats.white, x, 0.09, -0.43, 16);
-    const pupil = sphere(head, 0.065, mats.black, x, 0.08, -0.54, 12);
+    sphere(head, 0.15, mats.white, x, 0.10, -0.46, 20);
+    const pupil = sphere(head, 0.078, mats.black, x, 0.085, -0.575, 16);
     eyes.push(pupil);
-    sphere(head, 0.025, mats.white, x - 0.02, 0.12, -0.59, 8);
+    sphere(head, 0.032, mats.white, x - 0.025, 0.135, -0.635, 10);
   }
 
   for (const x of [-0.36, 0.36]) {
@@ -294,8 +299,8 @@ const fox = createFox();
 
 const firefly = group();
 
-const flyBody = sphere(firefly, 0.23, mats.yellow, 0, 0, 0, 16);
-flyBody.scale.set(1, 1.05, 0.85);
+const flyBody = sphere(firefly, 0.25, mats.yellow, 0, 0, 0, 20);
+flyBody.scale.set(1.05, 1.08, 0.9);
 
 for (const x of [-0.09, 0.09]) {
   sphere(firefly, 0.045, mats.black, x, 0.07, -0.18, 12);
@@ -336,13 +341,13 @@ for (let i = 1; i < 10; i++) {
 starShape.closePath();
 
 const starGeometry = new THREE.ExtrudeGeometry(starShape, {
-  depth: 0.22,
+  depth: 0.26,
   bevelEnabled: true,
-  bevelSegments: 4,
+  bevelSegments: 5,
   steps: 1,
-  bevelSize: 0.07,
-  bevelThickness: 0.07,
-  curveSegments: 12
+  bevelSize: 0.09,
+  bevelThickness: 0.08,
+  curveSegments: 16
 });
 
 const starMesh = new THREE.Mesh(starGeometry, mats.gold);
