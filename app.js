@@ -2,9 +2,7 @@ import * as THREE from
 "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
 import { ENV } from "./env.js";
-import { EffectComposer } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js";
+
 
 // -------------------------------
 // PLAYER SETUP
@@ -46,44 +44,32 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 stage.prepend(renderer.domElement);
 
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(720, 1280),
-  1.8,   // strength
-  0.6,   // radius
-  0.15   // threshold
-);
-composer.addPass(bloomPass);
+
 
 // -------------------------------
 // MATERIALS AND LIGHTING
 // -------------------------------
 
 function material(color, emissive = 0x000000) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    emissive: emissive || color,
-    emissiveIntensity: 1.4,
-    toneMapped: false,
-    roughness: 0.6,
-    metalness: 0.2
+  return new THREE.MeshBasicMaterial({
+    color: color,
+    toneMapped: false
   });
 }
 
 const mats = {
   grass: material(ENV.colors.ground),
-  tree: material(0x795139),
-  leaves: material(0x34794e),
-  leaves2: material(0x58a76a),
-  orange: material(0xf28b35),
-  cream: material(0xffdfb5),
+  tree: material(0x8b5cf6),
+  leaves: material(0x22d3ee),
+  leaves2: material(0x34d399),
+  orange: material(0xfb7185),
+  cream: material(0xfef3c7),
   white: material(0xffffff),
-  black: material(0x20252b),
-  pink: material(0xed9b9b),
-  gold: material(0xffd53d, 0x8c6500),
-  yellow: material(0xffef91, 0xffa900),
-  blue: material(0x70c8ff, 0x1b72b5)
+  black: material(0x1e1b4b),
+  pink: material(0xf472b6),
+  gold: material(0xfbbf24, 0xf59e0b),
+  yellow: material(0xfde047, 0xfacc15),
+  blue: material(0x38bdf8, 0x0284c7)
 };
 
 scene.add(new THREE.HemisphereLight(
@@ -547,7 +533,7 @@ function renderAt(t) {
   timer.textContent =
     `00:${String(seconds).padStart(2, "0")} / 00:30`;
 
-  composer.render();
+  renderer.render(scene, camera);
 }
 
 // -------------------------------
@@ -559,7 +545,6 @@ function resize() {
 
   // Actual video resolution: 720 x 1280
   renderer.setSize(720, 1280, false);
-  composer.setSize(720, 1280);
 
   // Portrait camera
   camera.aspect = 9 / 16;
